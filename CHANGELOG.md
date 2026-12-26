@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.11](https://github.com/zone-eu/wild-config/compare/v1.7.10...v1.7.11) (2026-12-26)
+
+
+### Bug Fixes
+
+* report a circular [@include](https://github.com/include) instead of overflowing the stack ([e426383](https://github.com/zone-eu/wild-config/commit/e426383b9a153567a073587ad0023047e4349304))
+
 ## [1.7.10](https://github.com/zone-eu/wild-config/compare/v1.7.9...v1.7.10) (2026-10-19)
 
 
