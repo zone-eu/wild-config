@@ -301,6 +301,13 @@ let loadConfig = skipEvent => {
     }
 
     /**
+     * The files being parsed right now, each one included by the one before it.
+     *
+     * @type {string[]}
+     */
+    let includeChain = [];
+
+    /**
      * Parses a supported configuration file.
      *
      * @param {string} filePath Path to a JavaScript, TOML or JSON configuration file.
@@ -312,6 +319,11 @@ let loadConfig = skipEvent => {
         let basePath = pathParts.dir;
         /** @type {import('./index').ConfigObject | import('./index').ConfigValue[] | undefined} */
         let parsed;
+        let resolvedPath = path.resolve(filePath);
+        if (includeChain.includes(resolvedPath)) {
+            throw new Error('Circular include: ' + includeChain.concat(resolvedPath).join(' -> '));
+        }
+        includeChain.push(resolvedPath);
         try {
             let contents = fs.readFileSync(filePath, 'utf-8');
 
@@ -342,6 +354,8 @@ let loadConfig = skipEvent => {
             let err = /** @type {Error & { code?: string }} */ (E);
             err.message = filePath + ': ' + err.message;
             throw err;
+        } finally {
+            includeChain.pop();
         }
         return parsed;
     }

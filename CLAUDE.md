@@ -46,7 +46,7 @@ Loading order in `loadConfig()`, each later source merged over the earlier ones 
 
 Overrides from steps 3 and 4 go through `parseArgs()`, which keeps every given value as a raw string (minimist would turn `"0012"` into 12), and `walkConfig()` then converts toward the type of the existing config value: numbers (a non-numeric value stays a string, never `NaN`), booleans (a fixed list of "no" spellings is false, anything else true), arrays (comma separated). Keys missing from the config are taken as strings.
 
-TOML files support `# @include "path"` directives (relative to the including file, `{ENV}` substituted, `*` and `**/` wildcards expanded in sorted order). `extendToml()` rewrites each directive into a `__include_file_path_N` key holding the file list, and `tomlParser()` replaces those keys with the parsed contents after `toml.parse`. Values nested more than 100 levels deep in one file are refused; the depth of includes is not limited, so a file must not include itself.
+TOML files support `# @include "path"` directives (relative to the including file, `{ENV}` substituted, `*` and `**/` wildcards expanded in sorted order). `extendToml()` rewrites each directive into a `__include_file_path_N` key holding the file list, and `tomlParser()` replaces those keys with the parsed contents after `toml.parse`. Values nested more than 100 levels deep in one file are refused, and so is a circular include (`includeChain` in `parseFile()`).
 
 `.js` config files run through `vm.Script` with the real `require`, so a config file is trusted code with full access, not a sandbox. Config directories must be operator-controlled.
 

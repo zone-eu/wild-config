@@ -246,6 +246,33 @@ test('@include wildcard order does not depend on creation order', t => {
     assert.strictEqual(Object.keys(result.parts).length, 31);
 });
 
+test('a circular @include exits with status 1 and names the files', t => {
+    let dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wild-config-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    let main = path.join(dir, 'default.toml');
+    let other = path.join(dir, 'other.toml');
+
+    fs.writeFileSync(main, 'a = 1\n# @include "default.toml"\n');
+    let { status, stderr } = load({ dir });
+    assert.strictEqual(status, 1);
+    assert.ok(stderr.includes(`Circular include: ${main} -> ${main}`), stderr.slice(0, 1000));
+
+    fs.writeFileSync(main, 'a = 1\n# @include "other.toml"\n');
+    fs.writeFileSync(other, 'b = 2\n[nested]\n# @include "default.toml"\n');
+    ({ status, stderr } = load({ dir }));
+    assert.strictEqual(status, 1);
+    assert.ok(stderr.includes(`Circular include: ${main} -> ${other} -> ${main}`), stderr.slice(0, 1000));
+});
+
+test('the same file can be included more than once', t => {
+    let dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wild-config-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(dir, 'default.toml'), '[one]\n# @include "shared.toml"\n[two]\n# @include "shared.toml"\n');
+    fs.writeFileSync(path.join(dir, 'shared.toml'), 'value = 1\n');
+    let { result } = load({ dir });
+    assert.deepStrictEqual([result.one, result.two], [{ value: 1 }, { value: 1 }]);
+});
+
 test('a TOML syntax error exits with status 1 and names the file', () => {
     let { status, stderr } = load({ dir: path.join(FIXTURES, 'broken') });
     assert.strictEqual(status, 1);
